@@ -3,13 +3,17 @@
 [![npm version](https://img.shields.io/npm/v/@budarin/vite-plugin-preload-deferred-styles.svg)](https://www.npmjs.com/package/@budarin/vite-plugin-preload-deferred-styles)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Vite плагин для предотвращения блокировки рендеринга стилями. Работает только в build режиме.
+Russian documentation: (https://github.com/budarin/vite-plugin-preload-deferred-styles/blob/master/README.ru.md)
 
-## ⚠️ Проблема
+A Vite plugin that helps avoid render-blocking stylesheets. It runs in **build** mode only.
 
-Современные веб-приложения часто генерируют страницы с важным контентом, который должен отображаться **мгновенно**. Однако при **медленном интернете** пользователи видят белый экран до полной загрузки всех CSS файлов, что критично влияет на пользовательский опыт.
+**Requirements:** [Vite](https://vite.dev/) 8 or later.
 
-### Что происходит без плагина:
+## The problem
+
+Modern web apps often ship pages where important content should appear **immediately**. On a **slow connection**, users may see a blank screen until every CSS file has loaded, which hurts UX.
+
+### Without the plugin:
 
 ```html
 <head>
@@ -21,23 +25,23 @@ Vite плагин для предотвращения блокировки ре�
     <link rel="stylesheet" href="/main.css" />
 </head>
 <body>
-    <h1>Важная информация</h1>
-    <!-- НЕ ВИДНА до загрузки стилей! -->
+    <h1>Important information</h1>
+    <!-- NOT VISIBLE until styles load! -->
 </body>
 ```
 
-**Результат:** Пользователи видят **белый экран** вместо контента, что особенно критично для:
+**Result:** Users see a **blank screen** instead of content. That is especially painful for:
 
-- **SPA приложений** - контент не виден до инициализации JavaScript
-- **Landing страниц** - потеря потенциальных клиентов
-- **Новостных сайтов** - читатели уходят с сайта
-- **E-commerce** - снижение конверсии
+- **SPAs** — content stays hidden until JavaScript boots
+- **Landing pages** — you lose potential customers
+- **News sites** — readers bounce
+- **E‑commerce** — conversion drops
 
-## ✅ Решение
+## The solution
 
-Плагин автоматически оптимизирует загрузку стилей, позволяя контенту отображаться мгновенно:
+The plugin optimizes how styles load so content can show up right away:
 
-### До:
+### Before:
 
 ```html
 <head>
@@ -48,16 +52,16 @@ Vite плагин для предотвращения блокировки ре�
     <link rel="stylesheet" href="/main.css" />
 </head>
 <body>
-    <h1>Важная информация</h1>
-    <!-- НЕ ВИДНА -->
+    <h1>Important information</h1>
+    <!-- NOT VISIBLE -->
 </body>
 ```
 
-### После:
+### After:
 
 ```html
 <head>
-    <!-- Preload тег перед каждым стилем -->
+    <!-- Preload before each stylesheet -->
     <link
         rel="preload"
         href="https://fonts.googleapis.com/css2?family=Roboto"
@@ -81,72 +85,73 @@ Vite плагин для предотвращения блокировки ре�
 </head>
 <body>
     <style>
-        /* инлайн стили */
+        /* inline styles */
     </style>
 
-    <h1>Важная информация</h1>
-    <!-- ВИДНА СРАЗУ! -->
+    <h1>Important information</h1>
+    <!-- VISIBLE RIGHT AWAY! -->
 </body>
 ```
 
-**Результат:** Пользователи видят контент **мгновенно**, а стили подгружаются в фоне, что значительно улучшает пользовательский опыт!
+**Result:** Users see content **immediately** while styles continue loading in the background.
 
-## 🔧 Как работает
+## How it works
 
-Плагин использует технику отложенной загрузки стилей:
+The plugin uses a deferred stylesheet pattern:
 
-1. **Сканирует HTML** и находит все внешние стили (исключая инлайн)
-2. **Создает preload теги** для параллельной загрузки стилей
-3. **Модифицирует оригинальные стили** добавляя `media="print" onload="this.media='all'"`
+1. **Scans HTML** for external stylesheets (inline styles are not handled the same way)
+2. **Adds `<link rel="preload" as="style">`** so downloads can start early
+3. **Updates the original `<link rel="stylesheet">`** with `media="print"` and `onload="this.media='all'"`
 
-**Принцип:** Стили с `media="print"` не блокируют рендеринг, но после загрузки автоматически применяются к экрану.
+**Idea:** Stylesheets with `media="print"` do not block rendering; after load, `onload` switches them to apply to the screen.
 
-> ⚠️ **Важно:** Плагин полезен только если загружаемые стили не участвуют в отображении контента, расположенного в HTML. Если стили критичны для первоначального отображения, их следует встроить инлайн.
+> **Note:** This is useful only when the loaded CSS is **not** required for the first paint of HTML content. If styles are critical for the initial view, keep them inline or use critical CSS.
 
-## 🎯 Когда нужен плагин
+## When to use it
 
-- **SPA (Single Page Application)** - презентационный контент должен быть виден до инициализации JavaScript
-- **Landing страницы** - важный контент должен быть виден сразу
-- **Новостные сайты** - статьи должны загружаться мгновенно
-- **E-commerce** - товары должны отображаться без задержек
-- **Блоги** - текстовый контент должен быть доступен сразу
+- **SPAs** — marketing or static content in HTML should show before JS runs
+- **Landing pages** — key content should appear instantly
+- **News sites** — articles should be readable as soon as possible
+- **E‑commerce** — product info should not wait on non-critical CSS
+- **Blogs** — text should be readable immediately
 
-## ❌ Когда НЕ использовать
+## When not to use it
 
-Плагин **НЕ подходит** если:
+The plugin is **not** a good fit when:
 
-- **Критичные стили** - стили нужны для правильного отображения контента в HTML
-- **Стили для "above the fold"** - стили для видимой части страницы
-- **Базовые стили** - reset, normalize, основные стили документа
-- **Стили для инлайн контента** - стили для контента, который должен быть стилизован сразу
+- **Critical CSS** — the stylesheet is required for correct first paint
+- **Above-the-fold styles** — styles for what users see first
+- **Base styles** — reset, normalize, or document-wide defaults
+- **Styles for inline content** — anything that must look correct on first paint
 
-**В таких случаях** используйте инлайн стили или критический CSS.
+In those cases, prefer inline styles or critical CSS.
 
-## 🚫 Исключения
+## Exclusions
 
-- Инлайн стили (`<style>...</style>` и `href="#inline-styles"`)
+- Inline `<style>...</style>` blocks
+- Stylesheet links with `href="#..."` (e.g. `href="#inline-styles"`)
 
-### Примеры исключений:
+### Examples of excluded markup:
 
 ```html
-<!-- Исключается - тег style -->
+<!-- Excluded: style tag -->
 <style>
     body {
         margin: 0;
     }
 </style>
 
-<!-- Исключается - якорная ссылка -->
+<!-- Excluded: anchor href -->
 <link rel="stylesheet" href="#inline-styles" />
 ```
 
-## 📦 Установка
+## Installation
 
 ```bash
 npm install @budarin/vite-plugin-preload-deferred-styles
 ```
 
-## 🛠 Использование
+## Usage
 
 ```typescript
 // vite.config.ts
@@ -158,6 +163,6 @@ export default defineConfig({
 });
 ```
 
-## 📄 Лицензия
+## License
 
 MIT

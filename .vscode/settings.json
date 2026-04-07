@@ -3,7 +3,6 @@
     "explorer.autoReveal": true,
     "explorer.incrementalNaming": "smart",
     "debug.openExplorerOnEnd": true,
-
     // editor
     "editor.fontLigatures": true,
     "editor.mouseWheelZoom": true,
@@ -35,14 +34,12 @@
     "editor.guides.bracketPairs": true,
     "editor.guides.highlightActiveBracketPair": false,
     "editor.fontFamily": "Consolas, Monaco, Menlo,'Courier New', monospace",
-
     // files
     "files.autoSave": "onFocusChange",
     "files.insertFinalNewline": true,
     "files.trimFinalNewlines": true,
     "files.trimTrailingWhitespace": true,
     "files.eol": "\n",
-
     // git
     "git.enableSmartCommit": true,
     "git.confirmSync": false,
@@ -56,7 +53,6 @@
     "git.ignoreRebaseWarning": true,
     "git.inputValidationSubjectLength": 100,
     "git.inputValidationLength": 200,
-
     // ts/javascript
     // "typescript.surveys.enabled": false,
     "javascript.suggestionActions.enabled": false,
@@ -64,13 +60,14 @@
     "typescript.updateImportsOnFileMove.enabled": "always",
     "typescript.preferences.importModuleSpecifier": "shortest",
     "javascript.updateImportsOnFileMove.enabled": "always",
+    "typescript.preferences.importModuleSpecifierEnding": "js",
+    "javascript.preferences.importModuleSpecifierEnding": "js",
     "typescript.format.semicolons": "insert",
     "javascript.format.semicolons": "insert",
-
     // prettier
     "prettier.enable": true,
     "json.format.enable": true,
-    "prettier.configPath": ".prettierrc.mjs",
+    "prettier.configPath": ".prettierrc",
     "prettier.experimentalTernaries": true,
     "prettier.enableDebugLogs": true,
     "prettier.prettierPath": "./node_modules/prettier",
@@ -80,17 +77,17 @@
     },
     "[css]": {
         "editor.formatOnSave": true,
-        "editor.defaultFormatter": "vscode.css-language-features"
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
     "[html]": {
         "editor.formatOnSave": true,
-        "editor.defaultFormatter": "vscode.html-language-features"
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
     "[jsonc]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
     "[xml]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode"
+        "editor.defaultFormatter": "DotJoshJohnson.xml"
     },
     "[svg]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -110,13 +107,11 @@
     "[markdown]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
-
     // workbench
     "workbench.iconTheme": "vscode-icons",
     "workbench.colorTheme": "Default Dark+",
     "workbench.externalBrowser": "chrome",
     "workbench.colorCustomizations": {},
-
     // terminal
     "terminal.integrated.defaultProfile.windows": "Git Bash",
     "terminal.integrated.cursorBlinking": true,
@@ -138,10 +133,8 @@
         "sound": "on"
     },
     "terminal.integrated.enableVisualBell": true,
-
     // npm scripts
     "npm.scriptExplorerAction": "run",
-
     // emmet
     "emmet.includeLanguages": {
         "postcss": "css",
@@ -149,16 +142,17 @@
         "typescript": "typescriptreact"
     },
     "emmet.showSuggestionsAsSnippets": true,
-
     "notebook.defaultFormatter": "esbenp.prettier-vscode",
     "window.zoomLevel": 0,
-
     // extensions
     "reactSnippets.settings.prettierEnabled": true,
-
     "stylelint.configBasedir": "./",
     "stylelint.configFile": "./stylelint.config.mjs",
     "stylelint.packageManager": "pnpm",
-
     "javascript.preferences.importModuleSpecifier": "non-relative",
+    "stylelint.validate": [
+        "css",
+        "postcss",
+        "html"
+    ]
 }

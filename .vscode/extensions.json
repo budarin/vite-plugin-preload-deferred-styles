@@ -1,6 +1,5 @@
 {
   "recommendations": [
-    // "codeium.codeium",
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
     "stylelint.vscode-stylelint",
@@ -10,7 +9,6 @@
     "vscode-icons-team.vscode-icons",
     "wayou.vscode-todo-highlight",
     "felixfbecker.css-stacking-contexts",
-    // "formulahendry.auto-rename-tag",
     "mhutchie.git-graph",
     "ms-azuretools.vscode-docker",
     "ms-playwright.playwrigh",
@@ -21,6 +19,6 @@
     "wallabyjs.wallaby-vscode",
     "yoavbls.pretty-ts-errors",
     "donjayamanne.githistory",
-    "pranaygp.vscode-css-peek"
+    "dotjoshjohnson.xml"
   ]
 }
