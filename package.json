@@ -20,10 +20,10 @@
     },
     "devDependencies": {
         "@types/cheerio": "^1.0.0",
-        "@types/node": "^24.8.1",
-        "prettier": "^3.6.2",
+        "@types/node": "^24.12.2",
+        "prettier": "^3.8.1",
         "typescript": "^5.9.3",
-        "vite": "^8.0.0"
+        "vite": "^8.0.5"
     },
     "scripts": {
         "build": "tsc",
@@ -33,6 +33,6 @@
         "test": "tsc -p tsconfig.test.json && node --test dist-tests/test/*.test.js"
     },
     "dependencies": {
-        "cheerio": "^1.1.2"
+        "cheerio": "^1.2.0"
     }
 }

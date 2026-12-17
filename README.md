@@ -5,7 +5,9 @@
 
 **English** | [Русский](./README.ru.md)
 
-Vite plugin that prevents stylesheets from blocking rendering. Works only in build mode.
+A Vite plugin that helps avoid render-blocking stylesheets. It runs in **build** mode only.
+
+**Requirements:** [Vite](https://vite.dev/) 8 or later.
 
 ## ⚠️ The problem
 
