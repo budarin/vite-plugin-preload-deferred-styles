@@ -3,6 +3,9 @@
 .prettierignore
 src/
 scripts/
+test/
+dist-tests/
+tsconfig.test.json
 .gitignore
 pnpm-lock.yaml
 tsconfig.json
