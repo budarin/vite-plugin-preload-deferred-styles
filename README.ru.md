@@ -79,8 +79,8 @@ Vite плагин для предотвращения блокировки ре�
         data-preload-deferred-styles
     />
 
-    <!-- Один классический inline-скрипт после обработанных ссылок -->
-    <script data-preload-deferred-styles-loader>
+    <!-- Один inline module-скрипт после обработанных ссылок -->
+    <script type="module" data-preload-deferred-styles-loader>
         (function(){
             var MARKER="data-preload-deferred-styles";
             var DONE="data-preload-deferred-styles-loader";
@@ -128,7 +128,7 @@ Vite плагин для предотвращения блокировки ре�
 2. **Создает preload теги** (`rel="preload" as="style" crossorigin`) для параллельной загрузки стилей; если перед stylesheet уже стоит подходящий preload с тем же `href`, он переиспользуется
 3. **Модифицирует оригинальные стили**: добавляет `media="print"` и маркер `data-preload-deferred-styles`
 4. **Переносит** preload и stylesheet перед первым `<script type="module" src>` в `<head>` (если его нет — preload вставляется перед stylesheet)
-5. **Вставляет один классический inline-скрипт** после обработанных ссылок (перед первым module-скриптом, а если его нет — в конце `<head>`). Скрипт находит только стили с маркером, переключает им `media` с `print` на `all` по событию `load` и сразу применяет стиль, если он уже загружен (`link.sheet` или запись в `performance.getEntriesByType('resource')`)
+5. **Вставляет один inline module-скрипт** (`<script type="module" data-preload-deferred-styles-loader>`, без `src`) после обработанных ссылок (перед первым module-скриптом, а если его нет — в конце `<head>`). По спецификации скрипты с `type="module"` выполняются отложенно (после разбора документа), поэтому загрузчик срабатывает независимо от того, куда его перенесёт сортировщик `<head>`, например `capo.js`, и не нарушает рекомендуемый порядок (module-скрипты идут после стилей). Скрипт находит только стили с маркером, переключает им `media` с `print` на `all` по событию `load` и сразу применяет стиль, если он уже загружен (`link.sheet` или запись в `performance.getEntriesByType('resource')`)
 
 **Принцип:** Стили с `media="print"` не блокируют рендеринг, но после загрузки автоматически применяются к экрану.
 
@@ -136,15 +136,16 @@ Vite плагин для предотвращения блокировки ре�
 
 ### 🔒 Strict CSP
 
-Раньше плагин использовал `onload="this.media='all'"`, но строгая CSP (`script-src 'sha256-...' 'strict-dynamic'`, без `'unsafe-inline'` и `'unsafe-hashes'`) блокирует inline-обработчики событий. Поэтому теперь используется один классический inline `<script>` (без `src` и без `type="module"`):
+Раньше плагин использовал `onload="this.media='all'"`, но строгая CSP (`script-src 'sha256-...' 'strict-dynamic'`, без `'unsafe-inline'` и `'unsafe-hashes'`) блокирует inline-обработчики событий. Поэтому теперь используется один inline module `<script type="module" data-preload-deferred-styles-loader>` (без `src`):
 
 - тело скрипта статично (ES5, без `eval`, `new Function`, `document.write`, `innerHTML` и `on*`-атрибутов), поэтому его SHA-256 хеш **одинаков между сборками**;
+- скрипт выполняется отложенно (после разбора документа), поэтому находит ссылки на стили, даже если сортировщик `<head>` (например, `capo.js`) поднимет его выше них;
 - скрипт не создаёт внешних JS-файлов.
 
-**Если ваша CSP использует хеши** (`script-src 'sha256-...'`), хеш этого inline-скрипта нужно добавить в `script-src` на стороне сборки. Хеш считается по точному телу скрипта (без тега `<script>` и его атрибутов):
+**Если ваша CSP использует хеши** (`script-src 'sha256-...'`), хеш этого inline module-скрипта нужно добавить в `script-src` на стороне сборки (при строгой CSP без `'unsafe-inline'` inline-скрипт разрешён, если указан его хеш). Хеш считается по точному телу скрипта (без тега `<script>` и его атрибутов):
 
 ```bash
-node -e "const c=require('crypto');const fs=require('fs');const html=fs.readFileSync('dist/index.html','utf8');const m=html.match(/<script data-preload-deferred-styles-loader>([\s\S]*?)<\/script>/);console.log(\"'sha256-\"+c.createHash('sha256').update(m[1],'utf8').digest('base64')+\"'\")"
+node -e "const c=require('crypto');const fs=require('fs');const html=fs.readFileSync('dist/index.html','utf8');const m=html.match(/<script type=\"module\" data-preload-deferred-styles-loader[^>]*>([\s\S]*?)<\/script>/);console.log(\"'sha256-\"+c.createHash('sha256').update(m[1],'utf8').digest('base64')+\"'\")"
 ```
 
 Тело скрипта также экспортируется из пакета как `DEFERRED_STYLES_LOADER_SCRIPT`:

@@ -10,8 +10,11 @@ export const DEFERRED_STYLES_LOADER_ATTR =
     'data-preload-deferred-styles-loader';
 export const DEFERRED_STYLES_MEDIA = 'print';
 
-// Классический inline-скрипт (без src и без type="module"), совместимый со строгим CSP:
+// Inline module-скрипт (type="module", без src), совместимый со строгим CSP:
 // ES5-конструкции, без eval/new Function/document.write/innerHTML/on*-атрибутов.
+// type="module" выполняет скрипт отложенно (после разбора документа), поэтому
+// он находит ссылки независимо от их положения в <head> (например, после
+// сортировки по capo.js).
 //
 // Тело скрипта статично, поэтому SHA-256 хеш (если script-src использует хеши)
 // одинаков между сборками.
@@ -52,14 +55,6 @@ export const DEFERRED_STYLES_LOADER_SCRIPT = [
 
 type Cheerio = ReturnType<typeof cheerio.load>;
 type Selection = ReturnType<Cheerio>;
-
-const CLASSIC_SCRIPT_TYPES = [
-    '',
-    'text/javascript',
-    'application/javascript',
-    'application/ecmascript',
-    'text/ecmascript',
-];
 
 const STYLESHEET_SELECTOR = 'link[rel="stylesheet"]';
 const PRELOAD_SELECTOR = 'link[rel="preload"][as="style"]';
@@ -138,22 +133,12 @@ function deferStylesheet($stylesheet: Selection): void {
     $stylesheet.attr(DEFERRED_STYLES_MARKER, '');
 }
 
-function isClassicInlineScript($script: Selection): boolean {
-    if ($script.attr('src') !== undefined) {
-        return false;
-    }
-
-    const typeToken = ($script.attr('type') ?? '')
-        .trim()
-        .toLowerCase()
-        .split(';')[0]
-        .trim();
-
-    return CLASSIC_SCRIPT_TYPES.includes(typeToken);
+function isInlineScript($script: Selection): boolean {
+    return $script.attr('src') === undefined;
 }
 
 function isLoaderScript($script: Selection): boolean {
-    if (!isClassicInlineScript($script)) {
+    if (!isInlineScript($script)) {
         return false;
     }
 
@@ -170,7 +155,7 @@ function removeLoaderScripts($: Cheerio): void {
 }
 
 function createLoaderScript($: Cheerio): Selection {
-    return $('<script>')
+    return $('<script type="module">')
         .attr(DEFERRED_STYLES_LOADER_ATTR, '')
         .text(DEFERRED_STYLES_LOADER_SCRIPT);
 }

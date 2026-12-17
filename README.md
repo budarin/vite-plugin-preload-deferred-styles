@@ -83,8 +83,8 @@ The plugin automatically optimizes stylesheet loading so content appears immedia
         data-preload-deferred-styles
     />
 
-    <!-- One classic inline script after the processed links -->
-    <script data-preload-deferred-styles-loader>
+    <!-- One inline module script after the processed links -->
+    <script type="module" data-preload-deferred-styles-loader>
         (function () {
             var MARKER = 'data-preload-deferred-styles';
             var DONE = 'data-preload-deferred-styles-loader';
@@ -157,7 +157,7 @@ The plugin uses deferred stylesheet loading without inline event handlers:
 2. **Creates preload tags** (`rel="preload" as="style" crossorigin`); a suitable preload with the same `href` that already sits right before the stylesheet is reused
 3. **Modifies the original stylesheets** by adding `media="print"` and the `data-preload-deferred-styles` marker
 4. **Moves** preloads and stylesheets before the first `<script type="module" src>` in `<head>` (if there is none, the preload is inserted right before the stylesheet)
-5. **Inserts a single classic inline script** after the processed links (before the first module script, or at the end of `<head>` when there is none). The script only touches marked links, switches their `media` from `print` to `all` on the `load` event via `addEventListener`, and applies the stylesheet immediately when it is already loaded (`link.sheet` or an entry in `performance.getEntriesByType('resource')`)
+5. **Inserts a single inline module script** (`<script type="module" data-preload-deferred-styles-loader>`, without `src`) after the processed links (before the first module script, or at the end of `<head>` when there is none). Because `type="module"` scripts are deferred by specification (executed after the document is parsed), the loader runs regardless of where a head sorter such as `capo.js` moves it, and does not break the recommended head order (which places module scripts after stylesheets). The script only touches marked links, switches their `media` from `print` to `all` on the `load` event via `addEventListener`, and applies the stylesheet immediately when it is already loaded (`link.sheet` or an entry in `performance.getEntriesByType('resource')`)
 
 **Principle:** stylesheets with `media="print"` do not block rendering and are applied to the screen automatically once loaded.
 
@@ -165,15 +165,16 @@ The plugin uses deferred stylesheet loading without inline event handlers:
 
 ### 🔒 Strict CSP
 
-Previously the plugin emitted `onload="this.media='all'"`, but a strict CSP (`script-src 'sha256-...' 'strict-dynamic'`, without `'unsafe-inline'` and `'unsafe-hashes'`) blocks inline event handlers. The plugin now emits one classic inline `<script>` (no `src`, no `type="module"`):
+Previously the plugin emitted `onload="this.media='all'"`, but a strict CSP (`script-src 'sha256-...' 'strict-dynamic'`, without `'unsafe-inline'` and `'unsafe-hashes'`) blocks inline event handlers. The plugin now emits one inline module `<script type="module" data-preload-deferred-styles-loader>` (no `src`):
 
 - the script body is static (ES5, no `eval`, `new Function`, `document.write`, `innerHTML` or `on*` attributes), so its SHA-256 hash is **stable between builds**;
+- it runs deferred (after the document is parsed), so it finds the stylesheet links even if a head sorter like `capo.js` moves it above them;
 - it does not create any external JS files.
 
-**If your page policy uses hashes** (`script-src 'sha256-...'`), the hash of this inline script must be added to `script-src` on the build side. The hash is computed over the exact script body (without the `<script>` tag and its attributes):
+**If your page policy uses hashes** (`script-src 'sha256-...'`), the hash of this inline module script must be added to `script-src` on the build side (inline scripts are allowed in a strict CSP without `'unsafe-inline'` when their hash is listed). The hash is computed over the exact script body (without the `<script>` tag and its attributes):
 
 ```bash
-node -e "const c=require('crypto');const fs=require('fs');const html=fs.readFileSync('dist/index.html','utf8');const m=html.match(/<script data-preload-deferred-styles-loader>([\s\S]*?)<\/script>/);console.log(\"'sha256-\"+c.createHash('sha256').update(m[1],'utf8').digest('base64')+\"'\")"
+node -e "const c=require('crypto');const fs=require('fs');const html=fs.readFileSync('dist/index.html','utf8');const m=html.match(/<script type=\"module\" data-preload-deferred-styles-loader[^>]*>([\s\S]*?)<\/script>/);console.log(\"'sha256-\"+c.createHash('sha256').update(m[1],'utf8').digest('base64')+\"'\")"
 ```
 
 The script body is also exported from the package as `DEFERRED_STYLES_LOADER_SCRIPT`:

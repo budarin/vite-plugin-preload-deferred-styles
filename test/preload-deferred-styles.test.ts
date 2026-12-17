@@ -133,7 +133,7 @@ test('существующий preload переиспользуется, вто�
     assert.deepEqual(preloads, ['/assets/app.css', '/assets/extra.css']);
 });
 
-test('ровно один классический inline-скрипт стоит после обработанных ссылок', () => {
+test('ровно один inline module-скрипт стоит после обработанных ссылок', () => {
     const result = transform(HTML_WITH_MODULE_SCRIPT);
     const $ = load(result);
 
@@ -141,9 +141,30 @@ test('ровно один классический inline-скрипт стои�
     assert.equal($scripts.length, 1);
 
     const $script = $scripts.first();
+    assert.ok($script.is('script'));
     assert.equal($script.attr('src'), undefined);
-    assert.equal($script.attr('type'), undefined);
+    assert.equal($script.attr('type'), 'module');
+    assert.equal(
+        $script.attr(DEFERRED_STYLES_LOADER_ATTR),
+        '',
+        'loader must carry the marker attribute'
+    );
     assert.equal($script.text(), DEFERRED_STYLES_LOADER_SCRIPT);
+
+    const $classicLoaders = $('script').filter((_, element) => {
+        const $el = $(element);
+        return (
+            $el.attr('src') === undefined &&
+            $el.attr('type') !== 'module' &&
+            ($el.attr(DEFERRED_STYLES_LOADER_ATTR) !== undefined ||
+                $el.text().includes(DEFERRED_STYLES_MARKER))
+        );
+    });
+    assert.equal(
+        $classicLoaders.length,
+        0,
+        'no classic inline loader must remain next to the module loader'
+    );
 
     const $firstModule = $('head script[type="module"][src]').first();
     const $stylesheets = getStylesheets($);
@@ -234,6 +255,52 @@ test('повторный transformIndexHtml идемпотентен', () => {
     assert.equal(getLoaderScripts($).length, 1);
     assert.equal(getPreloads($).length, 2);
     assert.equal(getStylesheets($).length, 2);
+
+    const $loader = getLoaderScripts($).first();
+    assert.equal($loader.attr('src'), undefined);
+    assert.equal($loader.attr('type'), 'module');
+
+    const $entryScripts = $('script[src="/assets/app.js"]');
+    assert.equal($entryScripts.length, 1, 'foreign module script must remain');
+    assert.equal($entryScripts.attr('type'), 'module');
+    assert.equal(
+        $('head script[type="module"]').length,
+        2,
+        'head must contain only the loader and the original entry script'
+    );
+});
+
+test('повторный transformIndexHtml не трогает чужие module-скрипты', () => {
+    const html = `<!doctype html>
+<html>
+    <head>
+        <link rel="stylesheet" href="/assets/app.css" />
+        <script type="module" src="/assets/entry.js"></script>
+    </head>
+    <body>
+        <script type="module">window.__app = true;</script>
+    </body>
+</html>`;
+
+    const first = transform(html);
+    const second = transform(first);
+
+    assert.equal(second, first);
+
+    const $ = load(second);
+    assert.equal(getLoaderScripts($).length, 1);
+    assert.equal(
+        getLoaderScripts($).first().attr('type'),
+        'module',
+        'loader must be an inline module script'
+    );
+    assert.equal($('script[src="/assets/entry.js"]').length, 1);
+    assert.equal($('body script[type="module"]').text(), 'window.__app = true;');
+    assert.equal(
+        $('script[type="module"]').length,
+        3,
+        'loader must not duplicate foreign module scripts'
+    );
 });
 
 test('HTML без внешних stylesheet: скрипт не добавляется', () => {
